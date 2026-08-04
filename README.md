@@ -67,6 +67,23 @@ what it proves about migration discovery is what a release would do.
 This extension was built to find that out, so this section is the deliverable.
 It is ordered by how much it would cost to get wrong.
 
+Each gap is left as it was written, with a **Closed by** line where core has
+since answered it. The report is worth more as the record of what a first
+extension actually hit than as a to-do list.
+
+| Gap | State |
+|---|---|
+| 1. `rpc/0` and `lua/0` read by nothing | closed - widgrensit/asobi#365 |
+| 2. Handler signatures undefined | closed - widgrensit/asobi#365 |
+| 3. `args` length never checked against `mfa` arity | closed - widgrensit/asobi#361 |
+| 4. An extension cannot mint an error code | closed - widgrensit/asobi#360 |
+| 5. `asobi_repo` has no raw-query escape hatch | closed - widgrensit/asobi#362 |
+| 6. No `on_player_deleted` hook | closed - `erase_player/1` |
+| 7. `sup/0` gives no core-readiness dependency | closed - readiness gate |
+| 8. No operator-only method | **open** |
+| 9. `owns.queues` is inert twice over | closed - queues derived |
+| 11. Generated `down/0` cannot run | closed - rebar3_kura v0.16.1 |
+
 ## 1. `rpc/0` and `lua/0` are declarations that nothing reads
 
 There is no RPC dispatcher and no Lua injector in core. `asobi_extensions:resolve/0`
@@ -216,6 +233,11 @@ Reproduced against PostgreSQL 17. Every generated migration that creates a
 table with an index has an unusable rollback. `src/migrations/` is left exactly
 as generated rather than hand-corrected, because hiding it in this repo would
 not fix it in anyone else's.
+
+**Closed by Taure/rebar3_kura#43** in v0.16.1: an index of a table the same
+`down/0` drops is no longer emitted at all. This repo now pins v0.16.1, and its
+one migration is corrected in place - regenerating would only ever produce a
+second file.
 
 ## Filed
 
