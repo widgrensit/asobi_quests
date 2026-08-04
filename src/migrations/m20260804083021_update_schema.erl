@@ -56,9 +56,5 @@ up() ->
 down() ->
     [
         {drop_table, ~"quest_progress"},
-        {drop_table, ~"quests"},
-        {drop_index, ~"quest_progress_player_id_quest_id_period_key_index"},
-        {drop_index, ~"quest_progress_player_id_completed_at_index"},
-        {drop_index, ~"quests_quest_key_index"},
-        {drop_index, ~"quests_counter_active_index"}
+        {drop_table, ~"quests"}
     ].
