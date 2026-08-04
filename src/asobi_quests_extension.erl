@@ -10,7 +10,7 @@ domain module by other code calling it.
 """.
 -behaviour(asobi_extension).
 
--export([info/0, rpc/0, lua/0, sup/0, owns/0]).
+-export([info/0, rpc/0, ops/0, codes/0, lua/0, sup/0, owns/0]).
 
 -spec info() -> asobi_extension:info().
 info() ->
@@ -21,6 +21,41 @@ rpc() ->
     #{
         ~"quests.list" => {asobi_quests_rpc, list, 2},
         ~"quests.claim" => {asobi_quests_rpc, claim, 2}
+    }.
+
+%% Core's code set is closed, and these are the ordinary domain outcomes of a
+%% quests call - claiming twice is not a server defect. Declaring them here is
+%% what stops `asobi_error` answering 500 and logging each one as a core bug.
+-spec codes() -> asobi_extension:codes().
+codes() ->
+    #{
+        ~"quests.not_found" => #{status => 404, message => ~"No quest is defined under this key."},
+        ~"quests.not_completed" => #{
+            status => 409, message => ~"This quest is not complete yet."
+        },
+        ~"quests.already_claimed" => #{
+            status => 409, message => ~"This quest's reward has already been claimed."
+        },
+        ~"quests.invalid_definition" => #{
+            status => 422, message => ~"The quest definition is not valid. See `details`."
+        },
+        ~"quests.invalid_params" => #{
+            status => 400, message => ~"The request is missing a field or has the wrong shape."
+        },
+        ~"quests.failed" => #{status => 500, message => ~"The quest operation failed."}
+    }.
+
+%% Defining a quest is an operator action, not a player one, so it is declared
+%% here rather than in `rpc/0`: the ops plane resolves an operator identity and
+%% this action's `config` class, and core audits the call before it runs.
+-spec ops() -> asobi_extension:ops().
+ops() ->
+    #{
+        ~"define" => #{
+            method => post,
+            mfa => {asobi_quests_ops, define, 2},
+            class => config
+        }
     }.
 
 %% `args` and `mfa` arity agree on every binding. The contract does not
@@ -47,7 +82,7 @@ lua() ->
                 mfa => {asobi_quests_lua, status, 1},
                 args => [binary],
                 effects => none,
-                vms => [match, world, zone, bot]
+                vms => [match, world, zone]
             },
             ~"claim" => #{
                 mfa => {asobi_quests_lua, claim, 2},
