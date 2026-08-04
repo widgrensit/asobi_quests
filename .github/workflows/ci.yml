@@ -1,0 +1,48 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['**.md', 'docs/**', 'LICENSE']
+  pull_request:
+    branches: [main]
+    paths-ignore: ['**.md', 'docs/**', 'LICENSE']
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.head_ref || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ci:
+    uses: Taure/erlang-ci/.github/workflows/ci.yml@v2.1.4
+    permissions:
+      contents: write
+      pull-requests: write
+    with:
+      version-file: '.tool-versions'
+      otp-matrix: '["29.0.2"]'
+      enable-audit: true
+      enable-ct: true
+      enable-coverage: true
+      # eqwalizer panics on OTP behaviour result types under OTP 29 and has to
+      # run on 28.x; asobi, kura and shigoto pin it false for the same reason.
+      enable-elp-eqwalize: false
+      extra-services-compose: 'docker-compose.yml'
+      enable-summary: true
+      eunit-args: '--verbose'
+    secrets: inherit
+
+  # The extension gate. `rebar3 asobi check` runs the same function asobi runs
+  # at boot, but a boot failure surfaces from inside Nova's route compilation
+  # with Nova's crash context rather than a legible asobi error.
+  extension-check:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: erlef/setup-beam@v1
+        with:
+          version-file: .tool-versions
+          version-type: strict
+      - run: rebar3 asobi check

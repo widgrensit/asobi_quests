@@ -1,0 +1,20 @@
+{application, asobi_quests, [
+    {description, "Quests and progress counters for asobi"},
+    {vsn, git},
+    {registered, []},
+    %% Deliberately no `mod`: this is a library application. Its processes are
+    %% declared by asobi_quests_extension:sup/0 and supervised by asobi, so an
+    %% extension that burns its restart budget goes dark instead of taking a
+    %% permanent application - and therefore the node - down with it.
+    {applications, [
+        kernel,
+        stdlib,
+        kura,
+        shigoto,
+        asobi
+    ]},
+    {env, []},
+    {modules, []},
+    {licenses, ["Apache-2.0"]},
+    {links, [{"GitHub", "https://github.com/widgrensit/asobi_quests"}]}
+]}.
