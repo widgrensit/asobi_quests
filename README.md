@@ -217,6 +217,15 @@ table with an index has an unusable rollback. `src/migrations/` is left exactly
 as generated rather than hand-corrected, because hiding it in this repo would
 not fix it in anyone else's.
 
+## Filed
+
+| Gap | Ticket |
+|---|---|
+| Extensions cannot mint an error code | widgrensit/asobi#360 |
+| `args` length is never checked against `mfa` arity | widgrensit/asobi#361 |
+| `asobi_repo` has no raw-query escape hatch | widgrensit/asobi#362 |
+| Generated `down/0` cannot run | Taure/rebar3_kura#43 |
+
 ## Licence
 
 Apache-2.0.
