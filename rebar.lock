@@ -1,7 +1,7 @@
 {"1.2.0",
 [{<<"asobi">>,
   {git,"https://github.com/widgrensit/asobi.git",
-       {ref,"59690cd76c87fa73a6a1917356f01adf675ec8a6"}},
+       {ref,"16ee38d90215b4ae9b9110dd553ea0704a09a804"}},
   0},
  {<<"backoff">>,{pkg,<<"backoff">>,<<"1.1.6">>},3},
  {<<"cowboy">>,{pkg,<<"cowboy">>,<<"2.18.0">>},1},

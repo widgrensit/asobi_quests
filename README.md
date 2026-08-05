@@ -67,9 +67,11 @@ what it proves about migration discovery is what a release would do.
 This extension was built to find that out, so this section is the deliverable.
 It is ordered by how much it would cost to get wrong.
 
-Each gap is left as it was written, with a **Closed by** line where core has
-since answered it. The report is worth more as the record of what a first
-extension actually hit than as a to-do list.
+Every gap here is now closed, one of them differently from how it was asked. Each is left as it was written, with a
+**Closed by** line, because the report is worth more as the record of what a
+first extension actually hit than as a to-do list. This repo has since been
+converted onto every one of the answers, which is the second half of the same
+exercise: a contract nobody consumed would prove nothing.
 
 | Gap | State |
 |---|---|
@@ -77,14 +79,18 @@ extension actually hit than as a to-do list.
 | 2. Handler signatures undefined | closed - widgrensit/asobi#365 |
 | 3. `args` length never checked against `mfa` arity | closed - widgrensit/asobi#361 |
 | 4. An extension cannot mint an error code | closed - widgrensit/asobi#360 |
-| 5. `asobi_repo` has no raw-query escape hatch | closed - widgrensit/asobi#362 |
+| 5. `asobi_repo` has no raw-query escape hatch | closed for the counter - widgrensit/asobi#362 |
 | 6. No `on_player_deleted` hook | closed - `erase_player/1` |
 | 7. `sup/0` gives no core-readiness dependency | closed - readiness gate |
-| 8. No operator-only method | **open** |
+| 8. No operator-only method | closed - `ops/0` |
 | 9. `owns.queues` is inert twice over | closed - queues derived |
 | 11. Generated `down/0` cannot run | closed - rebar3_kura v0.16.1 |
 
 ## 1. `rpc/0` and `lua/0` are declarations that nothing reads
+
+**Closed by widgrensit/asobi#365.** Both are dispatched now: `rpc.call` over
+the socket, and the Lua namespace injector at install time.
+
 
 There is no RPC dispatcher and no Lua injector in core. `asobi_extensions:resolve/0`
 is called from three places - `asobi_router:routes/1`, `asobi_app:start/2` and
@@ -100,6 +106,11 @@ unbuilt**, and the machinery shipped ahead of them. Everything below is
 downstream of this.
 
 ## 2. The handler signatures are undefined
+
+**Closed by widgrensit/asobi#365**, which specified the shape this repo
+invented - `(Params, Ctx) -> {ok, map()} | {error, Code} | {error, Code, Details}` -
+including the rule that a handler never reads a player id out of `Params`.
+
 
 `rpc/0` maps a method to an `mfa()` with arity 2, and nothing says what the two
 arguments are. `lua/0` gives `mfa`, `args`, `effects` and `vms`, and nothing
@@ -121,6 +132,9 @@ of rule the contract should carry and does not.
 
 ## 3. `args` and `mfa` arity are never checked against each other
 
+**Closed by widgrensit/asobi#361**: the guard compares them.
+
+
 `asobi_extensions`' internal `is_lua_binding/2` validates that `args` is a list
 and `mfa` an `{M, F, A}`, and never compares `length(Args)` with `A`. Core's own fixture,
 `asobi_fixture_quests_extension`, ships `status` with `args => [binary]` and
@@ -129,6 +143,10 @@ that fixture cannot work - and today nothing notices, because nothing applies
 anything. One line in that guard closes it.
 
 ## 4. An extension cannot mint an error code
+
+**Closed by widgrensit/asobi#360.** `codes/0` on the manifest declares them,
+and `asobi_quests_error` - the module that duplicated core's table - is gone.
+
 
 `asobi_error`'s code set is a closed `?CODES` macro with no registration seam.
 `asobi_error:status/1` answers **500** for `quests.already_claimed`, and
@@ -147,6 +165,20 @@ three-column table and calls `asobi_error:object/3` for the shape. Core needs a
 
 ## 5. `asobi_repo` has no raw-query escape hatch
 
+**Closed by widgrensit/asobi#362**, though not the way this asked. Core added
+`asobi_repo:increment/3` - a schema-checked accumulating upsert - rather than a
+general `query/2`, on the grounds that every identifier in it is a field of the
+schema and every value is a bound parameter, which raw SQL through the seam
+could not promise.
+
+That covers the counter. It does not cover the rest of this extension's
+statement, which also stamps `completed_at` with a `COALESCE` in the same
+upsert so a quest completes exactly once under concurrent reports. So
+`asobi_quests` still issues one statement of its own, and that is the right
+outcome: the alternative was core growing a conditional-timestamp feature for
+one consumer.
+
+
 The counter is `INSERT ... ON CONFLICT DO UPDATE SET counter = counter +
 EXCLUDED.counter`, one statement, so concurrent reports cannot lose an
 increment. It cannot be written through `asobi_repo`: `update_all/2` sets
@@ -162,6 +194,10 @@ documented seam sufficient.
 
 ## 6. There is no `on_player_deleted` hook, and no way to ask for one
 
+**Closed by widgrensit/asobi#372**: the optional `erase_player/1` callback,
+run inside core's own transaction, extensions before core.
+
+
 The architecture says an extension foreign key into `players.id` must "cascade
 or declare an erase path", and `owns/0` has no key for either. `quest_progress`
 cascades, which is right for quests and wrong for anything holding a financial
@@ -170,6 +206,11 @@ cascade. Such an extension has no way to register the alternative, so it would
 have to block player deletion and hope somebody noticed.
 
 ## 7. `sup/0` gives no ordering and no dependency on core readiness
+
+**Closed by widgrensit/asobi#372**: extension children start in `sup/0` order
+after migrations, so `init/1` may query, and if migrations did not complete no
+extension starts at all.
+
 
 `asobi_extension_sup` starts extension sub-supervisors as siblings under
 `asobi_sup`, and an extension child that queries at `init/1` may run before or
@@ -184,6 +225,13 @@ undersells it.
 
 ## 8. An extension cannot declare an operator-only method
 
+**Closed by widgrensit/asobi#373.** `ops/0` declares an action, its method and
+its ADR 0007 capability class; core owns one route,
+`/api/v1/ops/ext/:extension/:action`, and dispatches it. `define/2` moved to
+`asobi_quests_ops` and is now reachable, audited and operator-only, instead of
+exported and left off the manifest.
+
+
 `quests.define` is an operator action. `rpc/0` is a flat method-to-`mfa()` map
 with no capability class, while ADR 0007 already gave the ops plane
 `read | player_data | config`. So `define/2` is exported and deliberately left
@@ -191,6 +239,10 @@ out of the manifest, reachable only by a host that routes to it itself. Any
 extension with an admin surface hits this immediately.
 
 ## 9. `owns/0` earned nothing, exactly as predicted - but `queues` is inert twice over
+
+**Closed by widgrensit/asobi#372** for the second half: queue claims are
+derived from the extension's own workers, the same way core's are.
+
 
 With one extension installed there is nothing to collide with. Worth noting
 that `owns.queues` is never derived from anything: `rpc` and `lua` claims are

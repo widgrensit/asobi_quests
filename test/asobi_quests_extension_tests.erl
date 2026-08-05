@@ -13,7 +13,8 @@ manifest_test_() ->
         fun owns_covers_every_derived_claim/0,
         fun owns_avoids_every_core_reserved_name/0,
         fun sup_specs_are_valid/0,
-        fun error_codes_do_not_shadow_core/0
+        fun error_codes_do_not_shadow_core/0,
+        fun define_is_an_operator_action/0
     ]}.
 
 load_apps() ->
@@ -96,9 +97,18 @@ sup_specs_are_valid() ->
 %% error domain are the same token. So quests minting `quests.*` codes must not
 %% collide with any core code.
 error_codes_do_not_shadow_core() ->
-    Core = asobi_error:codes(),
-    [?assertNot(lists:member(Code, Core)) || Code <- asobi_quests_error:codes()],
+    Core = asobi_error:core_codes(),
+    Declared = maps:keys(asobi_quests_extension:codes()),
+    ?assert(Declared =/= []),
+    [?assertNot(lists:member(Code, Core)) || Code <- Declared],
     [
         ?assertEqual({Code, ~"quests"}, {Code, hd(binary:split(Code, ~"."))})
-     || Code <- asobi_quests_error:codes()
+     || Code <- Declared
     ].
+
+%% Gap 8, closed: defining a quest is declared as an operator action with a
+%% capability class, rather than exported and left off the manifest.
+define_is_an_operator_action() ->
+    #{~"define" := Entry} = asobi_quests_extension:ops(),
+    ?assertEqual(#{method => post, mfa => {asobi_quests_ops, define, 2}, class => config}, Entry),
+    ?assertNot(maps:is_key(~"quests.define", asobi_quests_extension:rpc())).

@@ -7,7 +7,7 @@
 -export([
     migration_apps_includes_this_extension/1,
     migrations_created_the_tables/1,
-    rpc_fails_closed_before_migrations/1,
+    readiness_is_core_owned/1,
     define_is_idempotent/1,
     define_rejects_reward_without_currency/1,
     define_rejects_a_bad_period/1,
@@ -30,7 +30,7 @@ all() ->
     [
         %% First, deliberately: it asserts the not-ready state and then marks
         %% the node ready for every case after it.
-        rpc_fails_closed_before_migrations,
+        readiness_is_core_owned,
         migration_apps_includes_this_extension,
         migrations_created_the_tables,
         define_is_idempotent,
@@ -98,14 +98,15 @@ migrations_created_the_tables(_Config) ->
 %% Readiness
 %%====================================================================
 
-rpc_fails_closed_before_migrations(_Config) ->
+%% The handlers used to carry this check themselves, because nothing else did.
+%% Core guards every dispatch now, so what is left for this extension to assert
+%% is that the guard it depends on really is closed until migrations finish.
+readiness_is_core_owned(_Config) ->
     ?assertNot(asobi_readiness:ready()),
-    ?assertMatch(
-        {error, 503, #{error := #{code := ~"not_ready"}}},
-        asobi_quests_rpc:list(#{}, #{player_id => ~"whoever"})
-    ),
+    ?assertMatch({error, #{error := #{code := ~"not_ready"}}}, asobi_readiness:guard()),
     ok = asobi_readiness:mark_ready(),
-    ?assert(asobi_readiness:ready()).
+    ?assert(asobi_readiness:ready()),
+    ?assertEqual(ok, asobi_readiness:guard()).
 
 %%====================================================================
 %% Definitions
@@ -311,25 +312,53 @@ rpc_list_and_claim(Config) ->
     ?assertMatch(
         {ok, #{~"quests" := [#{~"quest_key" := ~"rpc"}]}}, asobi_quests_rpc:list(#{}, Ctx)
     ),
-    ?assertMatch(
-        {error, 409, #{error := #{code := ~"quests.not_completed"}}},
+    ?assertEqual(
+        {error, ~"quests.not_completed", #{~"quest_key" => ~"rpc"}},
         asobi_quests_rpc:claim(#{~"quest_key" => ~"rpc"}, Ctx)
     ),
     {ok, [_]} = asobi_quests:progress(PlayerId, ~"kills", 1),
     ?assertMatch({ok, #{~"amount" := 100}}, asobi_quests_rpc:claim(#{~"quest_key" => ~"rpc"}, Ctx)),
-    ?assertMatch(
-        {error, 409, #{error := #{code := ~"quests.already_claimed"}}},
+    ?assertEqual(
+        {error, ~"quests.already_claimed", #{~"quest_key" => ~"rpc"}},
         asobi_quests_rpc:claim(#{~"quest_key" => ~"rpc"}, Ctx)
     ),
     %% A handler never reads a player id out of params.
-    ?assertMatch(
-        {error, 400, #{error := #{code := ~"quests.invalid_params"}}},
+    ?assertEqual(
+        {error, ~"quests.invalid_params", #{~"field" => ~"quest_key"}},
         asobi_quests_rpc:claim(#{~"quest_key" => ~"rpc"}, #{})
     ),
-    ?assertMatch(
-        {error, 404, #{error := #{code := ~"quests.not_found"}}},
+    ?assertEqual(
+        {error, ~"quests.not_found", #{~"quest_key" => ~"missing"}},
         asobi_quests_rpc:claim(#{~"quest_key" => ~"missing"}, Ctx)
+    ),
+    %% Gap 8: define is an operator action now, reached through the ops plane
+    %% rather than exported here for a host to route itself.
+    ?assertEqual(
+        {ok, #{~"quest_key" => ~"via_ops"}},
+        asobi_quests_ops:define(spec_map(~"via_ops"), ops_ctx())
     ).
+
+spec_map(Key) ->
+    #{
+        ~"quest_key" => Key,
+        ~"title" => ~"Via ops",
+        ~"counter" => ~"kills",
+        ~"target" => 1,
+        ~"period" => ~"none"
+    }.
+
+ops_ctx() ->
+    #{
+        actor => #{
+            id => ~"op-1",
+            display => ~"operator",
+            source => static_secret,
+            caps => [read, player_data, config],
+            attested => false
+        },
+        extension => ~"quests",
+        action => ~"define"
+    }.
 
 %%====================================================================
 %% Helpers
