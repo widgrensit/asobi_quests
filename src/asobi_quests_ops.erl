@@ -25,8 +25,12 @@ player.
 -spec define(map(), asobi_ops_extension:ctx()) -> asobi_rpc:reply().
 define(Params, _Ctx) when is_map(Params) ->
     case asobi_quests:define(Params) of
-        {ok, Quest} -> {ok, #{~"quest_key" => maps:get(quest_key, Quest)}};
-        {error, invalid_definition} -> {error, ~"quests.invalid_definition"};
-        {error, {missing, Field}} -> {error, ~"quests.invalid_params", #{~"field" => Field}};
-        {error, _Reason} -> {error, ~"quests.failed"}
+        {ok, Quest} ->
+            {ok, #{~"quest_key" => maps:get(quest_key, Quest)}};
+        {error, {missing, Field}} ->
+            {error, ~"quests.invalid_params", #{~"field" => atom_to_binary(Field, utf8)}};
+        {error, read_only} ->
+            {error, ~"quests.invalid_definition"};
+        {error, _Reason} ->
+            {error, ~"quests.failed"}
     end.
