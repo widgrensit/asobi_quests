@@ -2,9 +2,13 @@
 -moduledoc """
 The `quests.*` RPC methods, for game clients.
 
-```
-asobi.rpc("quests.list",  {})
-asobi.rpc("quests.claim", { quest_key = "daily_kills" })
+Called over the game socket as an `rpc.call` frame. The SDK spelling differs
+per engine - `ws.rpc(...)` in JS, `rpc_call(...)` in Godot, `realtime:rpc(...)`
+in Defold and LOVE:
+
+```javascript
+await ws.rpc("quests.list", {});
+await ws.rpc("quests.claim", { quest_key: "daily_kills" });
 ```
 
 Thin by design: decode params, call `m:asobi_quests`, encode. Every decision

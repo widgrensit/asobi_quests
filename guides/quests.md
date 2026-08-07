@@ -9,10 +9,6 @@ period    none | daily | weekly
 reward    a currency and an amount, granted on claim
 ```
 
-> Reaching `game.quests.*` and `asobi.rpc("quests.*")` needs core's Lua injector
-> and RPC dispatcher, which are not built yet. The Erlang API below works today;
-> the two wire surfaces are declared and inert. See the gap list in the README.
-
 ## Declaring quests
 
 From a game script's `init()`. Defining is idempotent on `quest_key`, which
@@ -120,9 +116,20 @@ closed is invisible.
 
 ## Over the wire
 
+A client calls these as an `rpc.call` frame on the game socket. The spelling
+is the SDK's, not asobi's - `ws.rpc(...)` in JS, `rpc_call(...)` in Godot,
+`realtime:rpc(...)` in Defold and LOVE:
+
+```javascript
+const { quests } = await ws.rpc("quests.list", {});
+const { currency, amount } = await ws.rpc("quests.claim", { quest_key: "daily_kills" });
 ```
-asobi.rpc("quests.list",  {})
-asobi.rpc("quests.claim", { quest_key = "daily_kills" })
+
+```gdscript
+realtime.rpc_call("quests.claim", {"quest_key": "daily_kills"}, func(ok, data):
+    if ok:
+        print("claimed ", data)
+)
 ```
 
 The calling player comes from the authenticated session, never from `params`.
