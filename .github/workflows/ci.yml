@@ -6,7 +6,6 @@ on:
     paths-ignore: ['**.md', 'docs/**', 'LICENSE']
   pull_request:
     branches: [main]
-    paths-ignore: ['**.md', 'docs/**', 'LICENSE']
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.head_ref || github.ref }}
@@ -14,19 +13,19 @@ concurrency:
 
 jobs:
   ci:
-    uses: Taure/erlang-ci/.github/workflows/ci.yml@v2.5.1
+    uses: Taure/erlang-ci/.github/workflows/ci.yml@v2.13.3
     permissions:
       contents: write
       pull-requests: write
     with:
       version-file: '.tool-versions'
-      otp-matrix: '["29.0.2"]'
+      otp-matrix: '["29.2.1"]'
       enable-audit: true
       enable-ct: true
       enable-coverage: true
-      # eqwalizer panics on OTP behaviour result types under OTP 29 and has to
-      # run on 28.x; asobi, kura and shigoto pin it false for the same reason.
-      enable-elp-eqwalize: false
+      enable-elp-eqwalize: true
+      elp-eqwalize-scope: 'all'
+      enable-elp-lint: true
       extra-services-compose: 'docker-compose.yml'
       enable-summary: true
       eunit-args: '--verbose'

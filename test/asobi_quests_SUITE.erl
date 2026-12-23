@@ -275,13 +275,13 @@ cache_serves_definitions_and_reloads(_Config) ->
     %% Written behind the cache's back. A stale read here is what proves the
     %% previous assertion came from ETS rather than from the database.
     ok = insert_quest(spec(~"unseen", ~"kills", 5)),
-    ?assertEqual(1, length(element(2, asobi_quests:active_for(~"kills")))),
+    ?assertEqual(1, active_count(~"kills")),
 
     ok = asobi_quests_cache:invalidate(),
-    ok = wait_for(fun() -> length(element(2, asobi_quests:active_for(~"kills"))) =:= 2 end),
+    ok = wait_for(fun() -> active_count(~"kills") =:= 2 end),
 
     ok = asobi_quests:deactivate(~"unseen"),
-    ok = wait_for(fun() -> length(element(2, asobi_quests:active_for(~"kills"))) =:= 1 end),
+    ok = wait_for(fun() -> active_count(~"kills") =:= 1 end),
     %% Deactivated is not deleted: a claim on one still has to find it.
     ?assertMatch({ok, #{active := false}}, asobi_quests:fetch(~"unseen")).
 
@@ -307,7 +307,13 @@ lua_surface_round_trip(Config) ->
 
 rpc_list_and_claim(Config) ->
     PlayerId = player(Config),
-    Ctx = #{player_id => PlayerId},
+    Ctx = #{
+        player_id => PlayerId,
+        session => self(),
+        method => ~"quests.claim",
+        transport => ws,
+        wire => ~"json"
+    },
     {ok, _} = asobi_quests:define(spec(~"rpc", ~"kills", 1)),
     ?assertMatch(
         {ok, #{~"quests" := [#{~"quest_key" := ~"rpc"}]}}, asobi_quests_rpc:list(#{}, Ctx)
@@ -325,7 +331,7 @@ rpc_list_and_claim(Config) ->
     %% A handler never reads a player id out of params.
     ?assertEqual(
         {error, ~"quests.invalid_params", #{~"field" => ~"quest_key"}},
-        asobi_quests_rpc:claim(#{~"quest_key" => ~"rpc"}, #{})
+        asobi_quests_rpc:claim(#{~"quest_key" => ~"rpc"}, asobi_quests_test_typing:ill_typed(#{}))
     ),
     ?assertEqual(
         {error, ~"quests.not_found", #{~"quest_key" => ~"missing"}},
@@ -473,13 +479,17 @@ cascading_columns(Table) ->
 index_of(Element, List) ->
     length(lists:takewhile(fun(E) -> E =/= Element end, List)).
 
+active_count(Counter) ->
+    {ok, Quests} = asobi_quests:active_for(Counter),
+    length(Quests).
+
 is_ok({ok, _}) -> true;
 is_ok(_) -> false.
 
 stop_cache() ->
     case erlang:whereis(asobi_quests_cache) of
         undefined -> ok;
-        Pid -> gen_server:stop(Pid)
+        Pid when is_pid(Pid) -> gen_server:stop(Pid)
     end.
 
 wait_for(Predicate) ->
