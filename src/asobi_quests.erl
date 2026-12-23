@@ -192,13 +192,20 @@ claim(PlayerId, QuestKey) when is_binary(PlayerId), is_binary(QuestKey) ->
             %% pgo rolls a transaction back on an exception and commits on any
             %% return value, including {error, _}. So a refused claim throws.
             try asobi_repo:transaction(fun() -> claim_txn(PlayerId, Quest) end) of
-                {ok, _} = Ok -> Ok;
-                {error, _} = Error -> Error;
-                Other -> {error, {unexpected_transaction_result, Other}}
+                Result -> claimed(Result)
             catch
                 throw:{?ABORT, Reason} -> {error, Reason}
             end
     end.
+
+%% asobi_repo:transaction/1 is specced to return term(); it returns what
+%% claim_txn/2 returns.
+-spec claimed(dynamic()) ->
+    {ok, #{quest_key := binary(), currency := binary() | undefined, amount := non_neg_integer()}}
+    | {error, term()}.
+claimed({ok, _} = Ok) -> Ok;
+claimed({error, _} = Error) -> Error;
+claimed(Other) -> {error, {unexpected_transaction_result, Other}}.
 
 claim_txn(PlayerId, #{id := QuestId, quest_key := Key} = Quest) ->
     Period = maps:get(period, Quest, ~"none"),

@@ -111,16 +111,9 @@ this adapter does that is worth testing without a database.
 to_params(Spec) when is_map(Spec) ->
     {ok, atomise(Spec)};
 to_params(Spec) when is_list(Spec) ->
-    case
-        lists:all(
-            fun
-                ({K, _V}) -> is_binary(K);
-                (_) -> false
-            end,
-            Spec
-        )
-    of
-        true -> {ok, atomise(maps:from_list(Spec))};
+    Pairs = [{K, V} || {K, V} <- Spec, is_binary(K)],
+    case length(Pairs) =:= length(Spec) of
+        true -> {ok, atomise(maps:from_list(Pairs))};
         false -> error
     end;
 to_params(_Spec) ->

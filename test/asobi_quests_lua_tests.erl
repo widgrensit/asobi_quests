@@ -51,7 +51,9 @@ array_style_table_is_rejected_test() ->
 
 non_table_is_rejected_test() ->
     ?assertEqual(error, asobi_quests_lua:to_params(42)),
-    ?assertEqual({error, ~"define requires a table"}, asobi_quests_lua:define(42)).
+    ?assertEqual(
+        {error, ~"define requires a table"}, asobi_quests_lua:define(ill_typed(42))
+    ).
 
 %% Reached before any database call, so this is a real assertion without a
 %% repo: a zero or negative amount is refused rather than written.
@@ -68,9 +70,13 @@ non_positive_progress_is_refused_test() ->
 wrong_argument_types_are_refused_test() ->
     ?assertEqual(
         {error, ~"progress requires (player_id, counter, amount)"},
-        asobi_quests_lua:progress(~"p", 7, 1)
+        asobi_quests_lua:progress(~"p", ill_typed(7), 1)
     ),
-    ?assertEqual({error, ~"status requires (player_id)"}, asobi_quests_lua:status(nil)),
+    ?assertEqual({error, ~"status requires (player_id)"}, asobi_quests_lua:status(ill_typed(nil))),
     ?assertEqual(
-        {error, ~"claim requires (player_id, quest_key)"}, asobi_quests_lua:claim(~"p", 1)
+        {error, ~"claim requires (player_id, quest_key)"},
+        asobi_quests_lua:claim(~"p", ill_typed(1))
     ).
+
+ill_typed(Term) ->
+    asobi_quests_test_typing:ill_typed(Term).

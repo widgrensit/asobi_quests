@@ -27,7 +27,7 @@ define(Params, _Ctx) when is_map(Params) ->
     case asobi_quests:define(Params) of
         {ok, Quest} ->
             {ok, #{~"quest_key" => maps:get(quest_key, Quest)}};
-        {error, {missing, Field}} ->
+        {error, {missing, Field}} when is_atom(Field) ->
             {error, ~"quests.invalid_params", #{~"field" => atom_to_binary(Field, utf8)}};
         {error, read_only} ->
             {error, ~"quests.invalid_definition"};
