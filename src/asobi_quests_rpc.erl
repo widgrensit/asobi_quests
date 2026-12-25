@@ -38,7 +38,9 @@ check this module used to make itself is gone.
 
 -export([list/2, claim/2]).
 
+-doc "The authenticated caller, as core passes it to an RPC handler.".
 -type ctx() :: asobi_rpc:ctx().
+-doc "An RPC handler's reply: `{ok, map()}`, `{error, Code}` or `{error, Code, Details}`.".
 -type result() :: asobi_rpc:reply().
 
 -export_type([ctx/0, result/0]).

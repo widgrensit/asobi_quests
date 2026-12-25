@@ -23,9 +23,11 @@ cases with no nullable column.
 
 -export([table/0, fields/0, associations/0, indexes/0, generate_id/0]).
 
+-doc false.
 -spec table() -> binary().
 table() -> ~"quest_progress".
 
+-doc false.
 -spec fields() -> [#kura_field{}].
 fields() ->
     [
@@ -71,6 +73,7 @@ associations() ->
         }
     ].
 
+-doc false.
 -spec indexes() -> [{[atom()], map()}].
 indexes() ->
     [
@@ -78,5 +81,6 @@ indexes() ->
         {[player_id, completed_at], #{}}
     ].
 
+-doc false.
 -spec generate_id() -> binary().
 generate_id() -> asobi_id:generate().

@@ -12,10 +12,12 @@ domain module by other code calling it.
 
 -export([info/0, rpc/0, ops/0, codes/0, lua/0, sup/0, owns/0]).
 
+-doc "The extension's name, `quests`, and the contract version it implements.".
 -spec info() -> asobi_extension:info().
 info() ->
     #{name => quests, extension_version => 1}.
 
+-doc "The player-facing RPC methods, `quests.list` and `quests.claim` (see `m:asobi_quests_rpc`).".
 -spec rpc() -> asobi_extension:rpc().
 rpc() ->
     #{
@@ -23,9 +25,14 @@ rpc() ->
         ~"quests.claim" => {asobi_quests_rpc, claim, 2}
     }.
 
-%% Core's code set is closed, and these are the ordinary domain outcomes of a
-%% quests call - claiming twice is not a server defect. Declaring them here is
-%% what stops `asobi_error` answering 500 and logging each one as a core bug.
+-doc """
+The error codes a quests call can answer with, each with its HTTP status and
+message.
+
+Core's code set is closed, and these are the ordinary domain outcomes of a
+quests call: claiming twice is not a server defect. Declaring them here is
+what stops `asobi_error` answering 500 and logging each one as a core bug.
+""".
 -spec codes() -> asobi_extension:codes().
 codes() ->
     #{
@@ -45,9 +52,14 @@ codes() ->
         ~"quests.failed" => #{status => 500, message => ~"The quest operation failed."}
     }.
 
-%% Defining a quest is an operator action, not a player one, so it is declared
-%% here rather than in `rpc/0`: the ops plane resolves an operator identity and
-%% this action's `config` class, and core audits the call before it runs.
+-doc """
+The operator actions: `define`, a `config`-class `POST` to
+`asobi_quests_ops`'s `define`.
+
+Defining a quest is an operator action, not a player one, so it is declared
+here rather than in `rpc/0`: the ops plane resolves an operator identity and
+this action's `config` class, and core audits the call before it runs.
+""".
 -spec ops() -> asobi_extension:ops().
 ops() ->
     #{
@@ -58,10 +70,15 @@ ops() ->
         }
     }.
 
-%% `args` and `mfa` arity agree on every binding. The contract does not
-%% require it - `asobi_extensions:is_lua_binding/2` never compares them, and
-%% the fixture in core ships `status` with one arg and arity 2 - but a
-%% dispatcher that decodes `args` and applies `mfa` has no other reading.
+-doc """
+The `game.quests.*` Lua bindings: `define`, `progress`, `status` and `claim`,
+each mapped to `m:asobi_quests_lua` with its argument types, effects and the
+VMs it is available in.
+
+`args` and `mfa` arity agree on every binding. The contract does not require
+it, but a dispatcher that decodes `args` and applies `mfa` has no other
+reading.
+""".
 -spec lua() -> asobi_extension:lua().
 lua() ->
     #{
@@ -93,10 +110,13 @@ lua() ->
         }
     }.
 
-%% One child: the definition cache. It is a library application with no `mod`,
-%% so this is the only place its process can be started, and its ETS table is
-%% created in the child's own init/1 rather than in a start/2 that does not
-%% exist.
+-doc """
+One child: the definition cache, `m:asobi_quests_cache`.
+
+This is a library application with no `mod`, so this is the only place that
+process can be started, and its ETS table is created in the child's own
+`init/1` rather than in a `start/2` that does not exist.
+""".
 -spec sup() -> [supervisor:child_spec()].
 sup() ->
     [
@@ -110,6 +130,7 @@ sup() ->
         }
     ].
 
+-doc "The tables, RPC namespace, Lua namespace and job queue this extension owns, all named `quests` or `quest_progress`.".
 -spec owns() -> asobi_extension:owns().
 owns() ->
     #{

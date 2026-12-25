@@ -14,12 +14,20 @@ on the day it moved.
 
 -export([periods/0, key/1, key/2, expired_before/3]).
 
+-doc "A period name: `none`, `daily` or `weekly`.".
 -type period() :: binary().
 -export_type([period/0]).
 
 -define(NONE_KEY, ~"all").
 
--doc "The periods a quest definition may declare.".
+-doc """
+The periods a quest definition may declare.
+
+```erlang
+1> asobi_quests_period:periods().
+[<<"none">>,<<"daily">>,<<"weekly">>]
+```
+""".
 -spec periods() -> [period(), ...].
 periods() ->
     [~"none", ~"daily", ~"weekly"].
@@ -35,6 +43,15 @@ The period key for `Period` at `Seconds` (a UTC POSIX timestamp).
 `daily` is `YYYY-MM-DD`; `weekly` is `YYYY-Www` on the ISO-8601 week, which is
 the only week numbering where the key of a Monday and the key of the following
 Sunday agree.
+
+```erlang
+1> asobi_quests_period:key(~"daily", 1767225600).
+<<"2026-01-01">>
+2> asobi_quests_period:key(~"weekly", 1767225600).
+<<"2026-W01">>
+3> asobi_quests_period:key(~"none", 1767225600).
+<<"all">>
+```
 """.
 -spec key(period(), integer()) -> binary().
 key(~"daily", Seconds) ->
@@ -56,6 +73,13 @@ more. Returned as a bounded list of exact keys rather than a `<` comparison,
 because the keys of two periods do not sort against each other:
 `2026-W01` is lexically less than `2026-01-05`, so a single string
 inequality over the whole table would delete live weekly rows.
+
+```erlang
+1> lists:last(asobi_quests_period:expired_before(~"daily", 7, 1767225600)).
+<<"2025-12-25">>
+2> asobi_quests_period:expired_before(~"none", 7, 1767225600).
+[]
+```
 """.
 -spec expired_before(period(), non_neg_integer(), integer()) -> [binary()].
 expired_before(~"daily", Days, Seconds) ->

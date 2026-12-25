@@ -26,16 +26,26 @@ asobi_quests_rollover_worker:enqueue(#{retain_days => 30}).
 
 -define(DEFAULT_RETAIN_DAYS, 30).
 
+-doc false.
 -spec queue() -> binary().
 queue() -> ~"quests".
 
+-doc false.
 -spec max_attempts() -> pos_integer().
 max_attempts() -> 3.
 
+-doc """
+Insert a rollover job on the `quests` queue.
+
+`retain_days` in `Args` (atom or binary key) sets how many days a closed window
+is kept; without it the `asobi_quests` `retain_days` application environment
+applies, defaulting to 30.
+""".
 -spec enqueue(map()) -> {ok, term()} | {error, term()}.
 enqueue(Args) when is_map(Args) ->
     shigoto:insert(#{worker => ?MODULE, args => Args}).
 
+-doc false.
 -spec perform(map()) -> ok | {error, term()}.
 perform(Args) ->
     Days = retain_days(Args),

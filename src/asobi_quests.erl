@@ -36,7 +36,9 @@ the reward is granted by whichever call updated a row and the other is told
 -export([progress/3, status/1, claim/2]).
 -export([purge_expired/1]).
 
+-doc "A quest definition as stored in `quests`, with atom keys (see `m:asobi_quest`).".
 -type quest() :: map().
+-doc "What `progress/3` returns for each quest it advanced.".
 -type advance() :: #{
     quest_key := binary(),
     counter := non_neg_integer(),
@@ -45,6 +47,7 @@ the reward is granted by whichever call updated a row and the other is told
     newly_completed := boolean(),
     claimed := boolean()
 }.
+-doc "One quest's state for one player in the current period, as `status/1` returns it.".
 -type state() :: #{
     quest_key := binary(),
     title := binary(),

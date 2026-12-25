@@ -19,9 +19,11 @@ once without the script knowing any of them exist.
 -export([table/0, fields/0, indexes/0, generate_id/0]).
 -export([changeset/2]).
 
+-doc false.
 -spec table() -> binary().
 table() -> ~"quests".
 
+-doc false.
 -spec fields() -> [#kura_field{}].
 fields() ->
     [
@@ -40,6 +42,7 @@ fields() ->
         #kura_field{name = updated_at, type = utc_datetime, nullable = false}
     ].
 
+-doc false.
 -spec indexes() -> [{[atom()], map()}].
 indexes() ->
     [
@@ -47,6 +50,7 @@ indexes() ->
         {[counter, active], #{}}
     ].
 
+-doc false.
 -spec generate_id() -> binary().
 generate_id() -> asobi_id:generate().
 
