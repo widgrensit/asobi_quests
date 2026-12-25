@@ -37,6 +37,7 @@ the last good contents, and retries.
 
 -type state() :: #{timer := reference() | undefined}.
 
+-doc false.
 -spec start_link() -> gen_server:start_ret().
 start_link() ->
     gen_server:start_link({local, ?MODULE}, ?MODULE, [], []).
@@ -87,31 +88,37 @@ loaded() ->
 %% gen_server
 %%====================================================================
 
+-doc false.
 -spec init([]) -> {ok, state(), {continue, load}}.
 init([]) ->
     _ = ets:new(?TABLE, [named_table, bag, protected, {read_concurrency, true}]),
     {ok, #{timer => undefined}, {continue, load}}.
 
+-doc false.
 -spec handle_continue(load, state()) -> {noreply, state()}.
 handle_continue(load, State) ->
     {noreply, load(State)}.
 
+-doc false.
 -spec handle_cast(reload, state()) -> {noreply, state()}.
 handle_cast(reload, State) ->
     {noreply, load(State)};
 handle_cast(_Request, State) ->
     {noreply, State}.
 
+-doc false.
 -spec handle_info(reload | term(), state()) -> {noreply, state()}.
 handle_info(reload, State) ->
     {noreply, load(State)};
 handle_info(_Message, State) ->
     {noreply, State}.
 
+-doc false.
 -spec handle_call(term(), gen_server:from(), state()) -> {reply, ok, state()}.
 handle_call(_Request, _From, State) ->
     {reply, ok, State}.
 
+-doc false.
 -spec terminate(term(), state()) -> ok.
 terminate(_Reason, #{timer := Timer}) ->
     _ = cancel(Timer),
